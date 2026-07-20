@@ -1,0 +1,73 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  Admin
+  Profesor
+  Estudiante
+}
+
+model User {
+  id          String       @id @default(uuid())
+  name        String
+  email       String       @unique
+  password    String
+  role        Role         @default(Estudiante)
+  createdAt   DateTime     @default(now())
+  updatedAt   DateTime     @updatedAt
+
+  subjects    Subject[]
+  enrollments Enrollment[]
+
+  @@map("users")
+}
+
+model Subject {
+  id          String       @id @default(uuid())
+  name        String
+  code        String       @unique
+  description String?
+  credits     Int          @default(3)
+  professorId String
+  createdAt   DateTime     @default(now())
+  updatedAt   DateTime     @updatedAt
+
+  professor   User         @relation(fields: [professorId], references: [id])
+  enrollments Enrollment[]
+
+  @@map("subjects")
+}
+
+model Enrollment {
+  id        String   @id @default(uuid())
+  studentId String
+  subjectId String
+  createdAt DateTime @default(now())
+
+  student   User     @relation(fields: [studentId], references: [id])
+  subject   Subject  @relation(fields: [subjectId], references: [id])
+  grades    Grade[]
+
+  @@unique([studentId, subjectId])
+  @@map("enrollments")
+}
+
+model Grade {
+  id           String   @id @default(uuid())
+  enrollmentId String
+  score        Float
+  period       String
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  enrollment   Enrollment @relation(fields: [enrollmentId], references: [id])
+
+  @@unique([enrollmentId, period])
+  @@map("grades")
+}
